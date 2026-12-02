@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>个人工作台</title>
+<meta name="theme-color" content="#2f6bff">
+<meta name="description" content="甘北昌的个人工作台：待办、课程、文档与快捷入口">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="工作台">
+<style>
+  :root {
+    --blue: #2f6bff;
+    --blue-dark: #2457d8;
+    --bg: #f2f5fb;
+    --card: #ffffff;
+    --text: #1b2330;
+    --muted: #8a93a5;
+    --line: #eef1f6;
+    --radius: 18px;
+    --shadow: 0 4px 16px rgba(29, 55, 110, .06);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+    background: radial-gradient(circle at 20% 0%, #e6edfc 0%, #eef2f8 45%, #e9edf5 100%);
+    color: var(--text);
+    display: flex; align-items: center; justify-content: center; padding: 24px 0;
+  }
+
+  .phone {
+    position: relative; width: 390px; height: 844px; background: var(--bg);
+    border-radius: 40px; overflow: hidden;
+    box-shadow: 0 30px 70px rgba(30, 60, 130, .22), 0 0 0 10px #fff, 0 0 0 11px #dfe4ee;
+  }
+  .statusbar {
+    position: absolute; inset: 0 0 auto 0; height: 44px; z-index: 30;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 26px; font-size: 13px; font-weight: 600; pointer-events: none;
+  }
+  .statusbar .right { display: flex; gap: 6px; align-items: center; }
+  .dots { display: flex; align-items: flex-end; gap: 2px; height: 11px; }
+  .dots i { width: 3px; background: currentColor; border-radius: 1px; }
+  .dots i:nth-child(1) { height: 4px; } .dots i:nth-child(2) { height: 6px; }
+  .dots i:nth-child(3) { height: 8px; } .dots i:nth-child(4) { height: 11px; }
+  .bat { width: 22px; height: 11px; border: 1.4px solid currentColor; border-radius: 3px; position: relative; }
+  .bat::after { content: ""; position: absolute; inset: 1.5px; right: 6px; background: currentColor; border-radius: 1px; }
+
+  .screen { position: absolute; inset: 0; padding-top: 44px; display: none; flex-direction: column; }
+  .screen.active { display: flex; animation: fade .22s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .scroll { flex: 1; overflow-y: auto; padding: 10px 16px 96px; scrollbar-width: none; }
+  .scroll::-webkit-scrollbar { display: none; }
+
+  /* 首页头部 */
+  .head { display: flex; align-items: center; gap: 12px; padding: 8px 18px 6px; }
+  .avatar {
+    width: 44px; height: 44px; border-radius: 50%; flex: none;
+    background: linear-gradient(135deg, #3a7bff, #2f5ff0); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600;
+  }
+  .head .who { line-height: 1.35; }
+  .head .who span { font-size: 12px; color: var(--muted); display: block; }
+  .head .who b { font-size: 17px; }
+  .clock {
+    margin-left: auto; background: #e8efff; color: var(--blue); font-size: 12px;
+    padding: 7px 12px; border-radius: 14px; font-weight: 600;
+  }
+
+  .card { background: var(--card); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); margin-bottom: 12px; }
+  .card h2 { margin: 0 0 12px; font-size: 15px; font-weight: 700; display: flex; align-items: baseline; gap: 6px; }
+  .card h2 .sub { font-size: 12px; font-weight: 400; color: var(--muted); }
+  .link { margin-left: auto; font-size: 12px; color: var(--blue); border: 0; background: none; font-family: inherit; cursor: pointer; padding: 0; }
+
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { background: #f4f6fb; border-radius: 14px; padding: 12px 14px; }
+  .stat b { display: block; font-size: 21px; letter-spacing: -.4px; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  .c-blue b { color: var(--blue); } .c-red b { color: #ef4b5f; }
+  .c-orange b { color: #f0a020; } .c-green b { color: #17b26a; }
+
+  .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .quick button {
+    background: #fff; border: 0; border-radius: var(--radius); padding: 18px 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 9px;
+    font-family: inherit; font-size: 14px; color: #2b3446; cursor: pointer;
+    box-shadow: var(--shadow); transition: transform .12s ease;
+  }
+  .quick button:active { transform: scale(.97); }
+  .quick .ico { width: 40px; height: 40px; border-radius: 13px; background: #eaf0ff; display: flex; align-items: center; justify-content: center; }
+  .quick svg { width: 21px; height: 21px; stroke: var(--blue); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  .bars { display: flex; align-items: flex-end; gap: 12px; height: 92px; padding: 4px 6px 0; }
+  .bars .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+  .bars .bar { width: 100%; border-radius: 8px 8px 4px 4px; background: #cfdcff; }
+  .bars .bar.now { background: var(--blue); }
+  .bars .lab { font-size: 11px; color: var(--muted); }
+
+  .feed { list-style: none; margin: 0; padding: 0; }
+  .feed li { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  .feed li:last-child { border-bottom: 0; padding-bottom: 0; }
+  .feed .dot { width: 7px; height: 7px; border-radius: 50%; background: #c9d6f5; margin-top: 7px; flex: none; }
+  .feed .dot.hi { background: var(--blue); }
+  .feed time { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+  /* 待办 */
+  .todo-add { display: flex; gap: 10px; margin-bottom: 12px; }
+  .todo-add input {
+    flex: 1; height: 46px; border: 0; border-radius: 23px; padding: 0 18px; font-size: 14px;
+    font-family: inherit; background: #fff; outline: none; box-shadow: var(--shadow);
+  }
+  .todo-add button {
+    width: 64px; border: 0; border-radius: 23px; background: var(--blue); color: #fff;
+    font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .todo { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 10px; box-shadow: var(--shadow); }
+  .todo .chk {
+    width: 22px; height: 22px; border-radius: 50%; border: 2px solid #cfd8e8; flex: none;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .todo.done .chk { background: var(--blue); border-color: var(--blue); }
+  .todo.done .chk::after { content: ""; width: 5px; height: 9px; border: 2px solid #fff; border-top: 0; border-left: 0; transform: rotate(45deg) translate(-1px, -1px); }
+  .todo .txt { flex: 1; font-size: 14px; }
+  .todo.done .txt { color: #a9b1c0; text-decoration: line-through; }
+  .todo .del { border: 0; background: none; color: #c4cbd8; font-size: 18px; cursor: pointer; padding: 0 4px; }
+  .todo-empty { text-align: center; color: var(--muted); font-size: 13px; padding: 40px 0; }
+
+  /* 我的 */
+  .me-head { display: flex; align-items: center; gap: 14px; padding: 6px 2px 14px; }
+  .me-head .avatar { width: 60px; height: 60px; font-size: 22px; }
+  .me-head b { font-size: 19px; display: block; }
+  .me-head span { font-size: 12.5px; color: var(--muted); }
+  .list-row {
+    display: flex; align-items: center; gap: 12px; padding: 15px 2px; border-bottom: 1px solid var(--line);
+    font-size: 14px; background: none; border-left: 0; border-right: 0; border-top: 0; width: 100%;
+    font-family: inherit; color: var(--text); cursor: pointer; text-align: left;
+  }
+  .list-row:last-child { border-bottom: 0; }
+  .list-row .chev { margin-left: auto; color: #c3cad8; }
+  .list-row svg { width: 19px; height: 19px; stroke: var(--blue); fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* 底部导航 */
+  .tabbar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 74px; z-index: 20;
+    background: rgba(255,255,255,.96); backdrop-filter: blur(10px);
+    border-top: 1px solid var(--line); display: flex; padding-top: 9px;
+  }
+  .tab { flex: 1; border: 0; background: none; font-family: inherit; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #98a1b2; }
+  .tab svg { width: 23px; height: 23px; stroke: #98a1b2; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .tab.active { color: var(--blue); font-weight: 600; } .tab.active svg { stroke: var(--blue); }
+
+  /* 弹层 */
+  .sheet-mask { position: absolute; inset: 0; background: rgba(20, 32, 60, .38); display: none; z-index: 40; align-items: flex-end; }
+  .sheet-mask.show { display: flex; }
+  .sheet { width: 100%; background: #fff; border-radius: 22px 22px 0 0; padding: 18px 18px 26px; animation: up .22s ease; }
+  @keyframes up { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
+  .sheet h3 { margin: 0 0 6px; font-size: 16px; }
+  .sheet p { margin: 0 0 14px; font-size: 13px; line-height: 1.7; color: #55607a; }
+  .sheet .code { background: #f4f6fb; border-radius: 12px; padding: 12px 14px; font-family: Consolas, monospace; font-size: 12px; color: #3b4457; margin-bottom: 14px; white-space: pre-wrap; }
+  .sheet .ok { width: 100%; height: 46px; border: 0; border-radius: 23px; background: var(--blue); color: #fff; font-family: inherit; font-size: 15px; font-weight: 600; }
+  .toast {
+    position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%) translateY(10px);
+    background: rgba(27, 35, 48, .9); color: #fff; font-size: 13px; padding: 10px 18px; border-radius: 20px;
+    opacity: 0; transition: all .25s ease; pointer-events: none; z-index: 50; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 430px) {
+    body { padding: 0; background: var(--bg); }
+    .phone { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="statusbar">
+    <span id="clockText">09:41</span>
+    <span class="right"><span class="dots"><i></i><i></i><i></i><i></i></span>5G<span class="bat"></span></span>
+  </div>
+
+  <!-- 工作台 -->
+  <section class="screen active" id="screen-home">
+    <div class="head">
+      <div class="avatar">北</div>
+      <div class="who"><span id="greeting">下午好</span><b>甘北昌</b></div>
+      <div class="clock" id="dateText">12/1 周一</div>
+    </div>
+    <div class="scroll">
+      <div class="card">
+        <h2>今日概览 <span class="sub">数据保存在本机</span></h2>
+        <div class="stat-grid">
+          <div class="stat c-blue"><b id="statTodo">3</b><span>待办事项</span></div>
+          <div class="stat c-orange"><b id="statDone">1</b><span>今日完成</span></div>
+          <div class="stat c-green"><b>2</b><span>本周实验</span></div>
+          <div class="stat c-red"><b>1</b><span>待交作业</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>本周专注 <span class="sub">小时</span></h2>
+        <div class="bars" id="bars"></div>
+      </div>
+
+      <p style="margin:16px 2px 10px;font-size:13px;color:var(--muted)">快捷功能</p>
+      <div class="quick">
+        <button data-go="todo">
+          <span class="ico"><svg viewBox="0 0 24 24"><path d="M9 5h10M9 12h10M9 19h10"/><path d="M4 5.5 5 6.5 7 4.5"/><path d="M4 12.5 5 13.5 7 11.5"/><path d="M4 19.5 5 20.5 7 18.5"/></svg></span>
+          我的待办
+        </button>
+        <button data-action="course">
+          <span class="ico"><svg viewBox="0 0 24 24"><path d="M4 5.5A2 2 0 0 1 6 3.5h13v17H6a2 2 0 0 0-2 2z"/><path d="M4 19.5V5.5"/><path d="M8 8h7M8 12h5"/></svg></span>
+          课程作业
+        </button>
+        <button data-action="docs">
+          <span class="ico"><svg viewBox="0 0 24 24"><path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M13 3v6h6"/><path d="M9 13h6M9 17h4"/></svg></span>
+          项目文档
+        </button>
+        <button data-action="agent">
+          <span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M8.5 12h.01M15.5 12h.01M9 16h6"/></svg></span>
+          电脑指令台
+        </button>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h2>最近动态 <button class="link" data-action="docs">全部</button></h2>
+        <ul class="feed">
+          <li><span class="dot hi"></span><div>完成《企业员工考勤数据分析助手》工作流调试<div><time>今天 15:52</time></div></div></li>
+          <li><span class="dot"></span><div>提交实验 3「今日我请客」界面文件<div><time>今天 12:10</time></div></div></li>
+          <li><span class="dot"></span><div>毕设：LightGBM 信贷违约模型调参记录<div><time>昨天 21:30</time></div></div></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 待办 -->
+  <section class="screen" id="screen-todo">
+    <div class="head" style="padding-bottom:2px">
+      <div class="who" style="line-height:1.2"><span>任务清单</span><b>我的待办</b></div>
+      <div class="clock" id="todoCount">0 / 0</div>
+    </div>
+    <div class="scroll">
+      <div class="todo-add">
+        <input id="todoInput" placeholder="添加一件事，如：写实验报告" maxlength="30" autocomplete="off">
+        <button id="todoAdd">添加</button>
+      </div>
+      <div id="todoList"></div>
+    </div>
+  </section>
+
+  <!-- 我的 -->
+  <section class="screen" id="screen-me">
+    <div class="scroll">
+      <div class="me-head">
+        <div class="avatar">北</div>
+        <div><b>甘北昌</b><span>2023级 数据科学与大数据技术 · 20231074003</span></div>
+      </div>
+      <div class="card" style="padding:4px 16px">
+        <button class="list-row" data-action="install">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
+          安装到手机主屏
+          <span class="chev">›</span>
+        </button>
+        <button class="list-row" data-action="docs">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          我的文档
+          <span class="chev">›</span>
+        </button>
+        <button class="list-row" data-action="course">
+          <svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5z"/><path d="M6 10v6c0 1.7 2.7 3 6 3s6-1.3 6-3v-6"/></svg>
+          课程与实验
+          <span class="chev">›</span>
+        </button>
+        <button class="list-row" data-action="clear">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>
+          清空本地数据
+          <span class="chev">›</span>
+        </button>
+      </div>
+      <p style="text-align:center;font-size:12px;color:#b3bac6;margin-top:22px">个人工作台 · 版本 1.0</p>
+      <p style="text-align:center;font-size:11.5px;color:#c3cad8">纯前端实现，数据仅保存在本机浏览器</p>
+    </div>
+  </section>
+
+  <!-- 底部导航 -->
+  <nav class="tabbar">
+    <button class="tab active" data-go="home">
+      <svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>工作台</span>
+    </button>
+    <button class="tab" data-go="todo">
+      <svg viewBox="0 0 24 24"><path d="M9 5h10M9 12h10M9 19h10"/><path d="M4 5.5 5 6.5 7 4.5"/><path d="M4 12.5 5 13.5 7 11.5"/><path d="M4 19.5 5 20.5 7 18.5"/></svg><span>待办</span>
+    </button>
+    <button class="tab" data-go="me">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5S20 17 20 21"/></svg><span>我的</span>
+    </button>
+  </nav>
+
+  <!-- 弹层 -->
+  <div class="sheet-mask" id="sheetMask">
+    <div class="sheet">
+      <h3 id="sheetTitle">电脑指令台</h3>
+      <p id="sheetText">这一版工作台是纯前端演示版，指令由手机发到电脑需要在本机运行一个本地 Agent 服务。</p>
+      <div class="code" id="sheetCode">python agent_server.py
+→ 本机 http://192.168.1.x:8765
+→ 手机同一 Wi-Fi 下即可下发指令</div>
+      <button class="ok" id="sheetOk">知道了</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "my_workspace_v1";
+  var state = load() || { todos: defaultTodos(), focus: [3.5, 4, 2.5, 5, 2, 1.5, 3] };
+
+  function load() {
+    try { var raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 隐私模式忽略 */ }
+  }
+  function defaultTodos() {
+    return [
+      { id: 1, text: "写实验 3 报告，补齐 4 个部分截图", done: false },
+      { id: 2, text: "今天谁请客 App 打包成单文件 HTML", done: true },
+      { id: 3, text: "毕设：跑一遍 LightGBM 特征筛选对比", done: false }
+    ];
+  }
+
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+  /* 路由 */
+  function go(name) {
+    $$(".screen").forEach(function (el) { el.classList.toggle("active", el.id === "screen-" + name); });
+    $$(".tab").forEach(function (t) { t.classList.toggle("active", t.dataset.go === name); });
+  }
+
+  /* 头部时间 */
+  function tick() {
+    var d = new Date();
+    var p = function (n) { return n < 10 ? "0" + n : "" + n; };
+    $("#clockText").textContent = p(d.getHours()) + ":" + p(d.getMinutes());
+    var week = "日一二三四五六".charAt(d.getDay());
+    $("#dateText").textContent = (d.getMonth() + 1) + "/" + d.getDate() + " 周" + week;
+    var h = d.getHours();
+    $("#greeting").textContent = h < 6 ? "凌晨好" : h < 12 ? "上午好" : h < 18 ? "下午好" : "晚上好";
+  }
+
+  /* 概览数字 */
+  function renderStats() {
+    var total = state.todos.length;
+    var done = state.todos.filter(function (t) { return t.done; }).length;
+    $("#statTodo").textContent = total - done;
+    $("#statDone").textContent = done;
+    $("#todoCount").textContent = done + " / " + total;
+  }
+
+  /* 本周专注柱状图（演示数据） */
+  function renderBars() {
+    var max = Math.max.apply(null, state.focus) || 1;
+    var labels = ["一", "二", "三", "四", "五", "六", "日"];
+    var today = (new Date().getDay() + 6) % 7;
+    $("#bars").innerHTML = state.focus.map(function (v, i) {
+      var h = Math.max(8, Math.round(v / max * 84));
+      return '<div class="col"><div class="bar' + (i === today ? " now" : "") + '" style="height:' + h + 'px"></div>' +
+             '<div class="lab">' + labels[i] + '</div></div>';
+    }).join("");
+  }
+
+  /* 待办 */
+  function renderTodos() {
+    var box = $("#todoList");
+    if (!state.todos.length) {
+      box.innerHTML = '<div class="todo-empty">还没有待办，添加一条试试</div>';
+      renderStats();
+      return;
+    }
+    box.innerHTML = state.todos.map(function (t) {
+      return '<div class="todo' + (t.done ? " done" : "") + '" data-id="' + t.id + '">' +
+             '<span class="chk" data-act="toggle"></span>' +
+             '<span class="txt">' + escapeHtml(t.text) + '</span>' +
+             '<button class="del" data-act="del">×</button></div>';
+    }).join("");
+    renderStats();
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+    });
+  }
+
+  function addTodo() {
+    var input = $("#todoInput");
+    var text = input.value.trim();
+    if (!text) { toast("先写点什么"); return; }
+    state.todos.unshift({ id: Date.now(), text: text, done: false });
+    input.value = "";
+    save(); renderTodos();
+    toast("已添加");
+  }
+
+  /* 提示 */
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 1600);
+  }
+
+  /* 弹层 */
+  var SHEETS = {
+    agent: {
+      title: "电脑指令台",
+      text: "这一版工作台是纯前端演示版：指令要在手机和电脑之间传递，需要在本机运行一个本地 Agent 服务，工作台再通过局域网地址调用它。",
+      code: "python agent_server.py\n→ 本机 http://192.168.1.x:8765\n→ 手机连同一 Wi-Fi 即可下发指令"
+    },
+    install: {
+      title: "安装到手机主屏",
+      text: "iPhone：Safari 打开本页 → 分享 → 添加到主屏幕。Android：Chrome 打开本页 → 右上角菜单 → 安装应用 / 添加到主屏幕。安装后可以像 App 一样全屏打开。",
+      code: "📱 添加到主屏后，图标会出现在桌面\n打开时无地址栏，体验接近原生 App"
+    },
+    course: {
+      title: "课程与实验",
+      text: "实验 1：大模型部署及推理\n实验 2：企业员工考勤数据分析助手（工作流 Agent + 移动端原型）\n实验 3：企业软件应用项目全生命周期开发（今日我请客 App）",
+      code: "实验 1 ✓ 已提交\n实验 2 ✓ 已提交\n实验 3 · 进行中"
+    },
+    docs: {
+      title: "我的文档",
+      text: "《今日我请客》PRD 产品需求文档\n考勤助手 · 工作流设计说明\n毕设：基于 LightGBM 的信贷违约风险预测",
+      code: "文档存放在电脑本地\n工作台里保留入口，方便随时查看"
+    },
+    clear: {
+      title: "清空本地数据？",
+      text: "会清空待办清单和本周专注记录，且无法恢复。",
+      code: "数据只保存在这台设备的浏览器里"
+    }
+  };
+
+  function openSheet(kind) {
+    if (kind === "clear") {
+      if (!confirm("确定清空本地数据？")) return;
+      state = { todos: defaultTodos(), focus: [3.5, 4, 2.5, 5, 2, 1.5, 3] };
+      save(); renderTodos(); renderBars();
+      toast("已恢复默认数据");
+      return;
+    }
+    var s = SHEETS[kind];
+    if (!s) return;
+    $("#sheetTitle").textContent = s.title;
+    $("#sheetText").textContent = s.text;
+    $("#sheetCode").textContent = s.code;
+    $("#sheetMask").classList.add("show");
+  }
+
+  /* 事件 */
+  document.addEventListener("click", function (e) {
+    var goBtn = e.target.closest("[data-go]");
+    if (goBtn) { go(goBtn.dataset.go); return; }
+
+    var actBtn = e.target.closest("[data-action]");
+    if (actBtn) { openSheet(actBtn.dataset.action); return; }
+
+    var row = e.target.closest(".todo");
+    if (row) {
+      var act = e.target.closest("[data-act]");
+      var id = parseInt(row.dataset.id, 10);
+      if (act && act.dataset.act === "toggle") {
+        state.todos.forEach(function (t) { if (t.id === id) t.done = !t.done; });
+        save(); renderTodos();
+      } else if (act && act.dataset.act === "del") {
+        state.todos = state.todos.filter(function (t) { return t.id !== id; });
+        save(); renderTodos();
+      }
+    }
+  });
+
+  $("#todoAdd").addEventListener("click", addTodo);
+  $("#todoInput").addEventListener("keydown", function (e) { if (e.key === "Enter") addTodo(); });
+  $("#sheetOk").addEventListener("click", function () { $("#sheetMask").classList.remove("show"); });
+  $("#sheetMask").addEventListener("click", function (e) { if (e.target === this) this.classList.remove("show"); });
+
+  /* 启动 */
+  tick();
+  setInterval(tick, 30000);
+  renderStats();
+  renderBars();
+  renderTodos();
+
+  /* PWA：注册 service worker（仅 http/https 下有效，本地双击打开会跳过） */
+  if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () { /* 忽略 */ });
+    });
+  }
+})();
+</script>
+</body>
+</html>
